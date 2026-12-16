@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   collecte:
+    # ne tourne pas dans le dépôt modèle lui-même, seulement dans les copies
+    if: ${{ !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
