@@ -1,0 +1,43 @@
+name: Collecte quotidienne
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # chaque jour vers 6 h 17 (heure de Paris en hiver)
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Sources à lancer (vide = toutes), ex. : wttj jobteaser"
+        required: false
+        default: ""
+      fresh:
+        description: "1 = ignorer l'historique (test)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python collect.py ${{ github.event.inputs.sources }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          COLLECT_FRESH: ${{ github.event.inputs.fresh }}
+      - name: Préparer le fichier à importer dans l'app
+        run: python prepare_import.py 40
+      - name: Enregistrer les offres
+        run: |
+          git config user.name "collecte-bot"
+          git config user.email "collecte-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Offres du $(date +%F)"
+          git push

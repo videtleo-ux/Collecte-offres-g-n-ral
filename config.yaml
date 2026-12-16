@@ -1,0 +1,99 @@
+# ============================================================================
+#  TES RECHERCHES  (à adapter)
+# ============================================================================
+# Lancées chaque matin par GitHub Actions. Exemple : stages en stratégie /
+# transformation à Paris. Remplace les requêtes et les lieux par les tiens.
+# Les sources marquées apify_* demandent un compte Apify gratuit (voir le guide) :
+# mets-les à false si tu n'en veux pas.
+
+hours_old: 48          # offres publiées depuis moins de 48 h
+results_per_query: 40  # par source et par recherche
+
+locations:
+  - "Paris, France"
+
+queries:
+  - "stage conseil stratégie"
+  - "stage stratégie transformation"
+  - "stage corporate strategy"
+  - "stage chargé de mission transformation"
+  - "stage business analyst stratégie"
+  - "strategy consulting intern"
+  - "graduate programme strategy"
+  - "volontariat international VIE strategy"
+
+# Autres villes, avec leurs propres requêtes (facultatif). Exemple :
+# locations_extra:
+#   - location: "Lyon, France"
+#     queries:
+#       - "stage conseil stratégie"
+#       - "stage stratégie transformation"
+locations_extra: []
+
+# HelloWork : sa recherche exige tous les mots, donc requêtes courtes à part.
+# Fenêtre de 72 h car l'outil jette les offres « il y a 2 jours » avec 48 h (les doublons sont filtrés).
+hellowork:
+  hours_old: 72
+  queries:
+    - "stage stratégie"
+    - "stage transformation"
+    - "stage conseil"
+    - "stage chef de projet"
+    - "stage business analyst"
+    - "VIE"
+
+# Sources activées
+sources:
+  linkedin: true
+  indeed: true
+  hellowork: true
+  wttj: false            # bloqué : clé de recherche introuvable, à revoir
+  jobteaser: false       # JobTeaser renvoie 403 aux serveurs GitHub
+  vie_business_france: false  # Business France bloque les serveurs GitHub (403)
+  apify_jobteaser: false  # JobTeaser public via Apify : mettre true après avoir ajouté le secret APIFY_TOKEN
+  apify_wttj: false       # Welcome to the Jungle via Apify : idem
+
+# WTTJ : types de contrat retenus
+wttj_contracts: ["internship", "vie", "graduate_program", "full_time"]
+
+# JobTeaser : types de contrat retenus
+jobteaser_contracts: ["internship", "vie", "graduate_program"]
+
+# Mots qui excluent une offre (dans le titre), avant le scoring
+exclude_title_words:
+  - "alternance"
+  - "apprenti"
+  - "développeur"
+  - "developer"
+  - "commercial terrain"
+  - "senior"
+  - "manager confirmé"
+  - "director"
+  - "head of"
+  - "vice president"
+
+# JobTeaser via Apify (acteur shahidirfan, avec descriptions) : budget protégé
+apify_jobteaser:
+  actor: "shahidirfan~jobteaser-job-scraper"
+  posted_within: "24h"          # offres publiées depuis 24 h
+  par_recherche: 15             # offres max par recherche
+  max_usd_par_recherche: 0.04   # Apify coupe le run au-delà
+  stop_a_pct_du_credit: 80      # on suspend JobTeaser si 80 % des 5 $ du mois sont consommés
+  types_exclus: ["alternating", "apprenticeship", "freelance", "part_time", "thesis"]
+  queries:
+    - "stratégie"
+    - "transformation"
+    - "consultant"
+
+# Welcome to the Jungle via Apify (acteur logiover) : budget protégé
+# L'acteur ne trie ni par date ni par lieu : requêtes courtes (WTTJ exige tous les mots),
+# puis le script garde les offres françaises publiées depuis moins de hours_old.
+apify_wttj:
+  actor: "logiover~welcome-to-the-jungle-jobs-scraper"
+  queries: ["stratégie", "transformation", "conseil"]
+  contracts: ["internship", "vie"]   # valeurs acceptées : full_time, internship, part_time, freelance, apprenticeship, vie
+  experience_max: 2                  # années d'expérience demandées au plus
+  max_jobs: 30                       # par requête
+  max_usd_par_recherche: 0.03        # Apify coupe le run au-delà (3 requêtes = 0,09 $ max par jour)
+  hours_old: 72
+  stop_a_pct_du_credit: 80
