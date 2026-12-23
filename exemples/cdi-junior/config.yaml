@@ -105,4 +105,6 @@ apify_hellowork:
   stop_a_pct_du_credit: 80
   lieux:
     - location: "Paris"              # ajoute "radius_km: 30" pour élargir autour d'une ville
+                                     # petite ville : mets le code postal, ex. "Saintes (17100)",
+                                     # sinon HelloWork prend aussi des villes au nom proche
       queries: ["stratégie", "transformation", "conseil", "chargé de mission", "business analyst"]
