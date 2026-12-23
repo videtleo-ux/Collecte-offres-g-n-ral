@@ -163,6 +163,7 @@ dialog::backdrop{background:rgba(10,16,28,.55)}
 </header>
 <main>
  <div id="msg" class="status hide"></div>
+ <div id="abime" class="status"><b>Ce fichier est ab&icirc;m&eacute; ou incomplet.</b> T&eacute;l&eacute;charge-le &agrave; nouveau dans ton d&eacute;p&ocirc;t avec le bouton &laquo; Download raw file &raquo;, sans copier-coller son contenu.</div>
  <section id="v-aujourdhui"></section>
  <section id="v-offres" class="hide"></section>
  <section id="v-candidatures" class="hide"></section>
@@ -175,6 +176,9 @@ dialog::backdrop{background:rgba(10,16,28,.55)}
 
 <script>
 {
+/* fichier recopié ou enregistré dans un autre encodage : on s'arrête sur le message d'aide affiché dans la page */
+if("é".charCodeAt(0)!==233||"é".length!==1)throw new Error("Fichier abîmé : télécharge-le à nouveau.");
+document.getElementById("abime").remove();
 /* ===== À ADAPTER =====
    DOMAINES_BASE : familles de postes proposées dans les filtres et la fiche.
    Garde les mêmes libellés que profil.yaml (domaine > libelle) : les familles
@@ -454,7 +458,7 @@ async function preview(u,title,fn){
 document.addEventListener("keydown",e=>{const v=$("#viewer");if(e.key==="Escape"&&v&&!v.classList.contains("hide")){e.stopImmediatePropagation();v.classList.add("hide")}},true);
 
 /* ===== ajout ===== */
-const slug=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);
+const slug=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);
 /* type proposé pour une nouvelle offre : le plus fréquent dans celles déjà gardées, sinon dans toutes */
 function typeCourant(){const n={},l=offres.filter(o=>o.tri==="gardée"&&o.type);(l.length?l:offres).forEach(o=>{if(o.type)n[o.type]=(n[o.type]||0)+1});return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||"Stage"}
 function openAdd(){

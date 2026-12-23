@@ -18,7 +18,7 @@ C'est gratuit côté robot. Pour l'IA, c'est ton abonnement habituel.
 
 ### 1. Installer l'app
 
-1. Ouvre [le fichier de l'app](app/index.html), puis clique l'icône **Download raw file** (la flèche vers le bas, en haut à droite).
+1. Ouvre [le fichier de l'app](app/index.html), puis clique l'icône **Download raw file** (la flèche vers le bas, en haut à droite). Ne copie-colle pas son contenu : l'app ne s'ouvrirait pas.
 2. Range le fichier téléchargé à un endroit où il restera, par exemple `Documents/Candidatures`.
 3. Mets un raccourci sur le bureau. Sous Windows : clic droit sur le fichier → **Envoyer vers** → **Bureau (créer un raccourci)** (sous Windows 11, passe d'abord par **Afficher d'autres options**).
 4. Double-clique sur le raccourci : l'app s'ouvre dans ton navigateur. Utilise toujours le même navigateur, car c'est lui qui garde tes données.
