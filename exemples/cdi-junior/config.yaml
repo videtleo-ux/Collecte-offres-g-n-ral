@@ -1,0 +1,111 @@
+# ============================================================================
+#  TES RECHERCHES  (à adapter)
+# ============================================================================
+# Lancées chaque matin par GitHub Actions. Remplace les requêtes et les lieux par les tiens.
+# CET EXEMPLE vise un PREMIER CDI en stratégie / transformation à Paris.
+# Pour l'utiliser, copie tout son contenu à la place de celui de config.yaml, à la racine du dépôt.
+# Les sources marquées apify_* demandent un compte Apify gratuit (voir le guide) :
+# mets-les à false si tu n'en veux pas.
+
+hours_old: 48          # offres publiées depuis moins de 48 h
+results_per_query: 40  # par source et par recherche
+
+locations:
+  - "Paris, France"
+
+queries:
+  - "consultant junior stratégie"
+  - "consultant junior transformation"
+  - "chargé de mission stratégie CDI"
+  - "business analyst junior"
+  - "chef de projet transformation junior"
+  - "strategy analyst"
+  - "junior strategy consultant"
+  - "graduate programme strategy"
+
+# Autres villes, avec leurs propres requêtes (facultatif). Exemple :
+# locations_extra:
+#   - location: "Lyon, France"
+#     queries:
+#       - "consultant junior stratégie"
+#       - "chargé de mission stratégie"
+locations_extra: []
+
+# Sources activées
+sources:
+  linkedin: true
+  indeed: true
+  # Ces trois sites refusent les serveurs GitHub : ils passent par Apify (compte gratuit, voir le guide).
+  # Mets true après avoir ajouté le secret APIFY_TOKEN.
+  apify_hellowork: false
+  apify_wttj: false       # Welcome to the Jungle
+  apify_jobteaser: false  # JobTeaser public (surtout stages et premiers emplois)
+  # Anciens accès directs, bloqués depuis GitHub : à laisser sur false
+  hellowork: false
+  wttj: false
+  jobteaser: false
+  vie_business_france: false
+
+# WTTJ : types de contrat retenus
+wttj_contracts: ["internship", "vie", "graduate_program", "full_time"]
+
+# JobTeaser : types de contrat retenus
+jobteaser_contracts: ["internship", "vie", "graduate_program"]
+
+# Mots qui excluent une offre (dans le titre), avant le scoring
+exclude_title_words:
+  - "stage"
+  - "stagiaire"
+  - "internship"
+  - "alternance"
+  - "alternant"
+  - "apprenti"
+  - "développeur"
+  - "developer"
+  - "commercial terrain"
+  - "senior"
+  - "manager confirmé"
+  - "director"
+  - "head of"
+  - "vice president"
+
+# JobTeaser via Apify (acteur shahidirfan, avec descriptions) : budget protégé
+apify_jobteaser:
+  actor: "shahidirfan~jobteaser-job-scraper"
+  posted_within: "24h"          # offres publiées depuis 24 h
+  par_recherche: 15             # offres max par recherche
+  max_usd_par_recherche: 0.04   # Apify coupe le run au-delà
+  stop_a_pct_du_credit: 80      # on suspend JobTeaser si 80 % des 5 $ du mois sont consommés
+  types_exclus: ["internship", "alternating", "apprenticeship", "freelance", "part_time", "thesis"]
+  queries:
+    - "stratégie"
+    - "transformation"
+    - "consultant"
+
+# Welcome to the Jungle via Apify (acteur logiover, environ 0,0025 $ par offre lue).
+# Les résultats arrivent du plus récent au plus ancien, sans filtre de date ni de lieu :
+# quelques offres par requête suffisent, le script garde ensuite les offres françaises
+# de moins de hours_old. WTTJ exige tous les mots : une requête = un mot.
+apify_wttj:
+  actor: "logiover~welcome-to-the-jungle-jobs-scraper"
+  queries:                           # requête : nombre d'offres lues (les plus récentes)
+    "stratégie": 8
+    "transformation": 6
+    "conseil": 4
+  contracts: ["full_time", "graduate_program", "vie"]    # valeurs : full_time, internship, graduate_program, apprenticeship, vie, freelance...
+  experience_max: 2                  # années d'expérience demandées au plus (retire la ligne pour ne pas filtrer)
+  hours_old: 72
+  stop_a_pct_du_credit: 80
+
+# HelloWork via Apify (acteur dami_studio, environ 0,0005 $ par offre + 0,0016 $ par page lue).
+# Un passage par lieu, toutes les requêtes dedans. HelloWork exige tous les mots : requêtes courtes.
+apify_hellowork:
+  actor: "dami_studio~hellowork-jobs-scraper"
+  contracts: ["cdi"]                 # valeurs : cdi, cdd, stage, alternance, freelance, interim...
+  posted_within: "3days"             # day, 3days, week (les doublons sont filtrés)
+  max_par_lieu: 40
+  max_usd_par_lieu: 0.05
+  stop_a_pct_du_credit: 80
+  lieux:
+    - location: "Paris"              # ajoute "radius_km: 30" pour élargir autour d'une ville
+      queries: ["stratégie", "transformation", "conseil", "chargé de mission", "business analyst"]

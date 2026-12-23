@@ -1,7 +1,8 @@
 """Collecte quotidienne d'offres d'emploi (recherches définies dans config.yaml).
 
-Sources : LinkedIn, Indeed, HelloWork (via JobSpy), Welcome to the Jungle
-(moteur Algolia public du site), JobTeaser (pages publiques), VIE Business France.
+Sources : LinkedIn, Indeed (via JobSpy) ; HelloWork, Welcome to the Jungle et JobTeaser
+via Apify (ces sites refusent les serveurs GitHub). Les anciennes voies directes
+(HelloWork JobSpy, WTTJ Algolia, JobTeaser, VIE Business France) restent désactivables.
 
 Sorties :
   data/latest.json          nouvelles offres du jour (jamais vues avant)
@@ -291,13 +292,8 @@ def apify_usage(token):
 
 def apify_jobteaser(cfg):
     """JobTeaser public via l'acteur shahidirfan (avec descriptions). Budget protégé."""
-    token = (os.environ.get("APIFY_TOKEN") or "").strip()
-    if not token:
-        raise RuntimeError("APIFY_TOKEN absent (secret GitHub à ajouter)")
     a = cfg["apify_jobteaser"]
-    used, cap = apify_usage(token)
-    if used >= cap * a["stop_a_pct_du_credit"] / 100:
-        raise RuntimeError(f"Crédit Apify presque épuisé ({used:.2f} $ sur {cap:.0f} $) : JobTeaser suspendu")
+    token = _apify_token_budget("JobTeaser", a)
     items = []
     for q in a["queries"]:
         body = {"keyword": q, "location": "France", "language": "fr",
@@ -318,26 +314,39 @@ def apify_jobteaser(cfg):
 
 
 # --------------------------------------------------------------------------
-# Descriptions LinkedIn : récupérées seulement pour les offres nouvelles
-def apify_wttj(cfg):
-    """Welcome to the Jungle via Apify (acteur logiover), France uniquement. Budget protégé."""
+def _apify_token_budget(nom, a):
+    """Jeton Apify, et arrêt de la source si le crédit du mois est presque consommé."""
     token = (os.environ.get("APIFY_TOKEN") or "").strip()
     if not token:
         raise RuntimeError("APIFY_TOKEN absent (secret GitHub à ajouter)")
-    a = cfg["apify_wttj"]
     used, cap = apify_usage(token)
     if used >= cap * a["stop_a_pct_du_credit"] / 100:
-        raise RuntimeError(f"Crédit Apify presque épuisé ({used:.2f} $ sur {cap:.0f} $) : WTTJ suspendu")
+        raise RuntimeError(f"Crédit Apify presque épuisé ({used:.2f} $ sur {cap:.0f} $) : {nom} suspendu")
+    return token
+
+
+def apify_wttj(cfg):
+    """Welcome to the Jungle via Apify (acteur logiover), France uniquement. Budget protégé.
+
+    L'acteur rend les offres de la plus récente à la plus ancienne mais ne filtre ni la date
+    ni le lieu : on lit les N plus récentes de chaque requête courte, puis on garde
+    les offres françaises de moins de hours_old (seen.json écarte celles déjà vues).
+    """
+    a = cfg["apify_wttj"]
+    token = _apify_token_budget("WTTJ", a)
     since = (NOW - dt.timedelta(hours=a.get("hours_old") or cfg["hours_old"])).date().isoformat()
-    # L'acteur ne trie pas par date ni par lieu : plusieurs requêtes courtes, puis filtre France + fraîcheur
+    queries = a["queries"] if isinstance(a["queries"], dict) else {q: a.get("max_jobs", 10) for q in a["queries"]}
     items = []
-    for q in a["queries"]:
+    for q, n in queries.items():
         body = {"query": q, "language": "fr", "contractTypes": a["contracts"],
-                "maxJobs": a["max_jobs"], "fetchJobDetails": True}
+                "maxJobs": n, "fetchJobDetails": True}
         if a.get("experience_max") is not None:
             body["experienceMax"] = a["experience_max"]
-        got = _apify_run(a["actor"], body, a["max_jobs"], a["max_usd_par_recherche"], token)
+        # 0,0025 $ par offre : plafond calculé sur le nombre d'offres demandé
+        got = _apify_run(a["actor"], body, n, 0.0025 * n + 0.005, token)
         print(f"  [apify wttj] '{q}' : {len(got)} offres reçues")
+        for d in got:
+            d["_requete"] = q
         items += got
     out, hors_fr, vieilles = [], 0, 0
     for d in items:
@@ -353,11 +362,46 @@ def apify_wttj(cfg):
         out.append(offer("wttj", d.get("title"), d.get("companyName"), d.get("url"),
                          location=", ".join(x for x in [o0.get("city"), o0.get("country")] if x) or None,
                          contract=d.get("contractType"), date_posted=d.get("publishedAt"),
-                         description=re.sub(r"\s+", " ", desc).strip(), query="apify"))
+                         description=re.sub(r"\s+", " ", desc).strip(), query=f"apify wttj : {d['_requete']}"))
     print(f"  [apify wttj] {len(items)} reçues, {hors_fr} hors France, {vieilles} trop anciennes, {len(out)} gardées")
     return out
 
 
+def apify_hellowork(cfg):
+    """HelloWork via Apify (acteur dami_studio) : le site refuse les serveurs GitHub (Cloudflare).
+
+    Un run par lieu avec toutes ses requêtes, triées par date et limitées à posted_within.
+    """
+    a = cfg["apify_hellowork"]
+    token = _apify_token_budget("HelloWork", a)
+    out = []
+    for lieu in a["lieux"]:
+        body = {"searchQueries": lieu["queries"], "location": lieu["location"],
+                "contractTypes": a["contracts"], "postedWithin": a["posted_within"],
+                "sortBy": "date", "maxItems": a["max_par_lieu"],
+                "includeDetails": True, "includeDescription": True}
+        if lieu.get("radius_km"):
+            body["radiusKm"] = lieu["radius_km"]
+        try:
+            got = _apify_run(a["actor"], body, a["max_par_lieu"], a["max_usd_par_lieu"], token)
+        except Exception as e:  # un lieu en échec n'arrête pas les autres
+            print(f"  [apify hellowork] {lieu['location']} : {e}", file=sys.stderr)
+            continue
+        par_q = {}
+        for d in got:
+            par_q[d.get("searchQuery")] = par_q.get(d.get("searchQuery"), 0) + 1
+            desc = " ".join(x for x in [d.get("descriptionText"), d.get("requirementsText")] if x)
+            out.append(offer("hellowork", d.get("title"), d.get("companyName"), d.get("jobUrl"),
+                             location=d.get("locationLabel") or d.get("city"),
+                             contract=d.get("contractType"), date_posted=d.get("postedAt"),
+                             description=re.sub(r"\s+", " ", desc).strip() or None,
+                             salary=d.get("salaryText"),
+                             query=f"apify hellowork : {d.get('searchQuery')} ({lieu['location']})"))
+        print(f"  [apify hellowork] {lieu['location']} : {len(got)} offres {par_q}")
+    return out
+
+
+# Descriptions LinkedIn : récupérées seulement pour les offres nouvelles
 # --------------------------------------------------------------------------
 def linkedin_descriptions(offers, max_n=45):
     from bs4 import BeautifulSoup
@@ -403,6 +447,7 @@ def main():
         "vie_business_france": lambda: vie_business_france(cfg),
         "apify_jobteaser": lambda: apify_jobteaser(cfg),
         "apify_wttj": lambda: apify_wttj(cfg),
+        "apify_hellowork": lambda: apify_hellowork(cfg),
     }
     only = set(sys.argv[1:])
     report, offers = {}, []

@@ -32,16 +32,35 @@ def load_profile():
     return yaml.safe_load((ROOT / "profil.yaml").read_text(encoding="utf-8"))
 
 
-def contract_type(title: str, contrat: str | None) -> str:
-    t = norm(title)
-    if re.search(r"\bv\.?i\.?e\b|volontariat", t):
+TITRES_JUNIOR = ["junior", "jeune diplome", "debutant", "analyst", "associate", "consultant"]
+
+
+def contract_type(titre: str, contrat: str | None, desc: str = "", P: dict | None = None) -> str:
+    """Stage, Alternance, VIE, Graduate, CDD, Freelance, CDI junior, CDI, ou Autre (l'annonce ne le dit pas)."""
+    P = P or {}
+    t, c = norm(titre), norm(contrat).replace("_", " ").replace("-", " ")
+    if re.search(r"\bv\.?i\.?e\b|volontariat", t) or c == "vie":
         return "VIE"
-    if re.search(r"graduate|programme jeunes", t):
-        return "Graduate"
-    if re.search(r"stage|stagiaire|intern\b|internship|visiting associate", t) or "internship" in norm(contrat):
+    if re.search(r"alternan|apprenti", t) or re.search(r"alternan|alternating|apprenti", c):
+        return "Alternance"
+    if re.search(r"\bstage\b|stagiaire|\bintern\b|internship|visiting associate", t) or re.search(r"internship|\bstage\b", c):
         return "Stage"
-    if re.search(r"junior|analyst|associate|consultant|consultante", t):
+    if re.search(r"graduate|programme jeunes", t) or "graduate" in c:
+        return "Graduate"
+    if re.search(r"\bcdd\b", t) or re.search(r"\bcdd\b|^contract$|temporary|fixed term", c):
+        return "CDD"
+    if "freelance" in t or "freelance" in c:
+        return "Freelance"
+    if not c and (m := re.search(r"contrat\W{1,3}(cdi|cdd|stage|alternance)\b", desc)):  # « Type de contrat : CDI »
+        if m[1] != "cdi":
+            return {"cdd": "CDD", "stage": "Stage", "alternance": "Alternance"}[m[1]]
+        c = "cdi"
+    # un titre de titres_junior n'est « junior » que si rien n'indique un poste confirmé
+    experimente = (annees_experience(desc) or 0) > 2 or re.search(r"senior|confirme|experimente|manager|director|directeur|directrice|head of", t)
+    if re.search(r"junior|jeunes? diplome|debutant", t) or not experimente and any(has(t, w) for w in P.get("titres_junior", TITRES_JUNIOR)):
         return "CDI junior"
+    if re.search(r"\bcdi\b", t) or re.search(r"\bcdi\b|full ?time|permanent", c):
+        return "CDI"
     return "Autre"
 
 
@@ -53,7 +72,7 @@ def score_offer(o: dict, P: dict | None = None) -> dict:
     lieu = norm(o.get("lieu"))
     head = f"{titre} {ent}"
     full = f"{head} {desc}"
-    typ = contract_type(o.get("titre") or "", o.get("contrat"))
+    typ = contract_type(o.get("titre") or "", o.get("contrat"), desc, P)
 
     # 1. domaine : on cherche d'abord dans le titre, puis dans la description (pondérée).
     #    Chaque famille de profil.yaml > domaine a un libellé, des points et des mots.
@@ -80,7 +99,7 @@ def score_offer(o: dict, P: dict | None = None) -> dict:
 
     # 3. contrat (15)
     ct = P["contrat"]
-    con = {"Stage": ct["stage"], "VIE": ct["vie"], "Graduate": ct["graduate"], "CDI junior": ct["cdi_junior"]}.get(typ, ct["autre"])
+    con = ct.get(typ.lower().replace(" ", "_"), ct["autre"])  # « CDI junior » -> cdi_junior
 
     # 4. structure (15)
     S = P["structure"]
@@ -105,13 +124,27 @@ def score_offer(o: dict, P: dict | None = None) -> dict:
     fort = any(has(titre, w) for w in P.get("fort", []))
     protege = any(has(titre, w) for w in P.get("titres_proteges", []))
 
-    # séniorité : intitulé (sauf « assistant / auprès du directeur ») ou années d'expérience demandées
-    if any(has(titre, w) for w in P["senior"]) and not re.search(r"aupres d|assistant|bras droit", titre):
+    # niveau : au-dessus (« senior ») ou en dessous (« trop_junior ») de ce que l'on cherche
+    ans = annees_experience(desc)
+    J = P.get("trop_junior") or {}
+    if any(has(titre, w) for w in P.get("senior") or []) and not re.search(r"aupres d|assistant|bras droit", titre):
         s -= 25
-        motifs.append("poste senior")
-    elif (ans := annees_experience(desc)) and ans > P.get("experience_max_ans", 2):
+        motifs.append("poste trop senior")
+    elif ans and ans > P.get("experience_max_ans", 2):
         s -= 25
         motifs.append(f"{ans} ans d'expérience demandés")
+    elif any(has(titre, w) for w in J.get("mots") or []):
+        s -= J.get("penalite", 25)
+        motifs.append("poste trop junior")
+    elif ans and ans < P.get("experience_min_ans", 0):
+        s -= J.get("penalite", 25)
+        motifs.append(f"{ans} an{'s' if ans > 1 else ''} d'expérience demandé{'s' if ans > 1 else ''} seulement")
+
+    # types de contrat que l'on ne cherche pas
+    T = P.get("types_ecartes") or {}
+    if typ in (T.get("types") or []):
+        s -= T.get("penalite", 25)
+        motifs.append("contrat non précisé" if typ == "Autre" else f"contrat non recherché ({typ})")
 
     # familles de postes que l'on écarte (sauf types souples et titres protégés)
     F = P.get("familles_ecartees") or {}
@@ -168,11 +201,14 @@ def debut_trop_tot(titre: str, desc: str, mois: list[str]) -> bool:
 def annees_experience(desc: str) -> int | None:
     """Nombre d'années d'expérience exigées (« 5 ans d'expérience », « 3+ years of experience »)."""
     best = None
-    for m in re.finditer(r"(\d{1,2})\s*(?:\+|a \d{1,2}|-\d{1,2})?\s*(?:ans|annees|years?)\s+(?:minimum\s+)?"
-                         r"(?:d'|de |of )(?:\w+ ){0,2}?(?:experience|exp)", desc):
-        n = int(m.group(1))
-        if n < 15:
-            best = max(best or 0, n)
+    motifs = [r"(\d{1,2})\s*(?:\+|(?:a|ou|to) \d{1,2}|-\s?\d{1,2})?\s*(?:ans|an|annees|annee|years?)\s+(?:minimum\s+)?"
+              r"(?:d'|de |of )(?:\w+ ){0,2}?(?:experience|exp)",
+              r"experience (?:[\w']+ ){0,3}?(?:d'au moins|de|minimum|minimum de|of)\s+(\d{1,2})\s*(?:(?:a|ou|to) \d{1,2}\s*)?(?:ans|an|annees|years?)\b"]
+    for motif in motifs:
+        for m in re.finditer(motif, desc):
+            n = int(m.group(1))
+            if n < 15:
+                best = max(best or 0, n)
     return best
 
 

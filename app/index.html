@@ -198,7 +198,7 @@ const DOMAINES_BASE=["Conseil stratégie","Conseil transformation","Corporate st
 const STATUTS=["Repérée","À préparer","Prête à envoyer","Postulé","Relancé","Entretien RH","Test / cas","Entretien opérationnel","Offre reçue","Acceptée","Refus","Abandonnée"];
 const GROUPES=[["Repérée",["Repérée"]],["À préparer",["À préparer","Prête à envoyer"]],["Postulée",["Postulé","Relancé"]],["Entretien / test",["Entretien RH","Test / cas","Entretien opérationnel"]],["Offre",["Offre reçue","Acceptée"]],["Close",["Refus","Abandonnée"]]];
 const CLOS=["Refus","Abandonnée"];
-const TYPES=["Stage","VIE","Graduate","CDI junior","Autre"];
+const TYPES=["Stage","Alternance","VIE","Graduate","CDI junior","CDI","CDD","Freelance","Autre"];
 let DOMAINES=[...DOMAINES_BASE,"Autre"];
 const majDomaines=()=>{DOMAINES=[...new Set([...DOMAINES_BASE,...offres.map(o=>o.domaine).filter(d=>d&&d!=="Autre")]),"Autre"]};
 const SOURCES=["JobTeaser","Welcome to the Jungle","Indeed","LinkedIn","HelloWork","Site carrière","Réseau / cooptation","Autre"];
@@ -228,9 +228,10 @@ function docEtat(o){
  if(docUrl(d.cv?.url)||docUrl(d.ldm?.url)||docUrl(d.cv?.docx)||docUrl(d.ldm?.docx))return"prêts";
  if(d.etat==="non")return"non";
  if(d.etat==="demandé"||d.etat==="en cours")return"en cours";
+ if(d.etat==="annonce manquante"||d.etat==="annonce close")return d.etat;
  return"";
 }
-function docBadge(o){const e=docEtat(o);return e==="prêts"?`<span class="doc ok">CV · LDM</span>`:e==="en cours"?`<span class="doc wait">Docs en cours</span>`:""}
+function docBadge(o){const e=docEtat(o);return e==="prêts"?`<span class="doc ok">CV · LDM</span>`:e==="en cours"?`<span class="doc wait">Docs en cours</span>`:e==="annonce manquante"?`<span class="doc wait">Annonce à coller</span>`:e==="annonce close"?`<span class="doc wait">Annonce close</span>`:""}
 const q=()=>$("#q").value.trim().toLowerCase();
 const matchQ=o=>{const s=q();return!s||(o.entreprise+" "+o.poste+" "+(o.ville||"")+" "+(o.domaine||"")).toLowerCase().includes(s)};
 const aTrier=()=>offres.filter(o=>o.statut==="Repérée"&&!o.tri).sort((a,b)=>(b.score??-1)-(a.score??-1));
@@ -339,7 +340,7 @@ function docCard(t,d){
 }
 function docsTab(o){
  const e=docEtat(o),d=o.docs||{};
- const head=e==="prêts"?"":e==="en cours"?`<div class="why">Génération demandée${d.demandeLe?" le "+fdate(d.demandeLe):""}. Les fichiers apparaîtront ici.</div>`:`<div class="why">Aucun document demandé pour cette offre.</div>`;
+ const head=e==="prêts"?"":e==="en cours"?`<div class="why">Génération demandée${d.demandeLe?" le "+fdate(d.demandeLe):""}. Les fichiers apparaîtront ici.</div>`:e==="annonce manquante"?`<div class="why">Ton IA n'a pas pu lire l'annonce en entier, elle n'a donc rien écrit. Colle le texte de l'annonce dans la consigne, puis relance.</div>`:e==="annonce close"?`<div class="why">L'annonce n'est plus en ligne. Vérifie avant de postuler.</div>`:`<div class="why">Aucun document demandé pour cette offre.</div>`;
  return`${head}${e==="prêts"||d.cv||d.ldm?docCard("CV",d.cv)+docCard("Lettre de motivation",d.ldm):""}
  <label class="f">Consigne pour la prochaine génération<textarea id="docCons" placeholder="Ex. : insister sur telle expérience, LDM en anglais…">${esc(d.consigne||"")}</textarea></label>
  ${db&&db.local?`<div class="acts"><button type="button" id="docCopy" class="pri">Copier la demande pour mon IA</button>${e==="en cours"?`<button type="button" id="docNo">Ne pas générer</button>`:""}</div>
@@ -453,9 +454,11 @@ document.addEventListener("keydown",e=>{const v=$("#viewer");if(e.key==="Escape"
 
 /* ===== ajout ===== */
 const slug=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);
+/* type proposé pour une nouvelle offre : le plus fréquent dans celles déjà gardées, sinon dans toutes */
+function typeCourant(){const n={},l=offres.filter(o=>o.tri==="gardée"&&o.type);(l.length?l:offres).forEach(o=>{if(o.type)n[o.type]=(n[o.type]||0)+1});return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||"Stage"}
 function openAdd(){
  $("#addForm").innerHTML=`<div style="background:var(--navybg);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h2 class="serif" style="font-size:24px">Nouvelle offre</h2><p style="margin:4px 0 0;opacity:.9">Colle le lien, elle sera scorée au prochain passage.</p></div><button value="x" class="ghost" style="color:#fff" aria-label="Fermer">×</button></div>
- <div style="padding:18px 22px;display:grid;gap:12px"><label class="f">Lien de l'offre<input name="lien" type="url" placeholder="https://"></label><div class="f2"><label class="f">Entreprise<input name="entreprise"></label><label class="f">Poste<input name="poste"></label><label class="f">Ville<input name="ville"></label><label class="f">Type<select name="type">${opts(TYPES,"Stage")}</select></label><label class="f">Source<select name="source">${opts(SOURCES,"JobTeaser")}</select></label></div><p id="aerr" class="note" style="color:var(--warn)"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button value="x">Annuler</button><button type="button" id="addSave" class="pri">Ajouter</button></div></div>`;
+ <div style="padding:18px 22px;display:grid;gap:12px"><label class="f">Lien de l'offre<input name="lien" type="url" placeholder="https://"></label><div class="f2"><label class="f">Entreprise<input name="entreprise"></label><label class="f">Poste<input name="poste"></label><label class="f">Ville<input name="ville"></label><label class="f">Type<select name="type">${opts(TYPES,typeCourant())}</select></label><label class="f">Source<select name="source">${opts(SOURCES,"JobTeaser")}</select></label></div><p id="aerr" class="note" style="color:var(--warn)"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button value="x">Annuler</button><button type="button" id="addSave" class="pri">Ajouter</button></div></div>`;
  $("#dlg").showModal();
 }
 $("#addForm").addEventListener("click",async ev=>{
@@ -518,7 +521,7 @@ async function copyDemande(btn){
  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
  if(!ok){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{ok=document.execCommand("copy")}catch(e){}ta.remove()}
  btn.textContent=ok?"Demande copiée":"Copie impossible";
- if(ok&&db.local&&docEtat(o)===""){const cons=$("#docCons")?.value.trim()||"";try{await upd(o.id,{docs:{...(o.docs||{}),etat:"demandé",consigne:cons,demandeLe:today()}})}catch(e){}}
+ if(ok&&db.local&&docEtat(o)!=="en cours"&&docEtat(o)!=="prêts"){const cons=$("#docCons")?.value.trim()||"";try{await upd(o.id,{docs:{...(o.docs||{}),etat:"demandé",consigne:cons,demandeLe:today()}})}catch(e){}}
 }
 async function saveLinks(){
  const cv=$("#lnCv").value.trim(),ldm=$("#lnLdm").value.trim(),err=$("#err");
