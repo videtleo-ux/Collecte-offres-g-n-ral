@@ -17,7 +17,7 @@ C'est gratuit côté robot. Pour l'IA, c'est ton abonnement habituel.
 | | **A. Avec Claude** | **B. Avec une autre IA** (ou ton propre assistant) | **C. Sans IA** |
 |---|---|---|---|
 | Collecte et note des offres | Automatique | Automatique | Automatique |
-| Arrivée des offres dans l'app | Automatique | Un bouton « Importer » le matin | Un bouton « Importer » le matin |
+| Arrivée des offres dans l'app | Automatique | Automatique à l'ouverture de l'app | Automatique à l'ouverture de l'app |
 | CV et lettre | Générés seuls, déposés dans l'app | Un bouton copie la demande, tu la colles dans ton IA | Tu les fais toi-même |
 | Où vivent tes données | Ton compte Claude | Ton navigateur (pense à « Sauvegarder ») | Ton navigateur |
 | Il te faut | Un abonnement Claude avec projets et tâches planifiées | N'importe quelle IA | Rien de plus |
@@ -108,16 +108,28 @@ Ouvre `ia/claude/taches-planifiees.md`. Remplace ce qui est entre crochets, puis
 2. Dans ses **instructions**, colle tout le contenu de `ia/autre-ia/consignes-cv-ldm.md`.
 3. En **fichiers**, ajoute ton CV et la fiche `ia/mon-profil.md` une fois remplie. Si tu as une lettre dont tu es content, ajoute-la aussi : elle servira de modèle de ton.
 
-### B2. L'app sur ton ordinateur
+### B2. Installer l'app sur ton ordinateur
 
 1. Dans ton dépôt GitHub, ouvre `app/index.html`, puis clique l'icône **Download raw file** (la flèche vers le bas, en haut à droite).
-2. Double-clique sur le fichier téléchargé : l'app s'ouvre dans ton navigateur. Ajoute-la à tes favoris.
-3. Si tes métiers ne sont pas ceux de l'exemple, rien à faire : l'app reprend les familles de ton `profil.yaml` dès le premier import.
+2. Range le fichier téléchargé à un endroit où il restera, par exemple `Documents/Candidatures`.
+3. Mets un raccourci sur le bureau. Sous Windows : clic droit sur le fichier → **Envoyer vers** → **Bureau (créer un raccourci)** (sous Windows 11, passe d'abord par **Afficher d'autres options**).
+4. Double-clique sur le raccourci : l'app s'ouvre dans ton navigateur. Utilise toujours le même navigateur, car c'est lui qui garde tes données.
+5. Si tes métiers ne sont pas ceux de l'exemple, rien à faire : l'app reprend les familles de ton `profil.yaml` dès le premier import.
 
-### B3. Chaque matin
+### B3. Connecter l'app à ton dépôt (une seule fois)
 
-1. Dans ton dépôt, ouvre `data/a_importer.json` et télécharge-le (même icône **Download raw file**).
-2. Dans l'app, clique **Importer** en haut et choisis ce fichier. Les nouvelles offres arrivent, les anciennes ne sont pas touchées.
+1. Connecté à GitHub avec le compte qui possède le dépôt, ouvre [cette page déjà préremplie](https://github.com/settings/personal-access-tokens/new?name=Candidatures&expires_in=366&contents=read). Elle crée un jeton, c'est-à-dire une clé qui permet à l'app de lire ton dépôt pendant un an.
+2. Sous **Repository access**, choisis **Only select repositories**, puis ton dépôt.
+3. Vérifie que la seule permission ajoutée est **Contents**, en **Read-only**.
+4. Clique **Generate token** et copie le jeton : GitHub ne le montre qu'une fois.
+5. Dans l'app, clique **Connecter GitHub**, écris ton dépôt (`ton-compte/ton-depot`), colle le jeton et valide.
+
+Le jeton reste dans ton navigateur et ne permet que de lire ce dépôt. Ne l'envoie à personne. Pour le changer, garde la touche Maj enfoncée et clique sur **Actualiser**.
+
+### B4. Chaque matin
+
+1. Ouvre l'app : les nouvelles offres arrivent seules, les anciennes ne sont pas touchées. Le bouton **Actualiser** relance la recherche.
+2. Pas de connexion à GitHub ? Télécharge `data/a_importer.json` dans ton dépôt, puis clique **Importer** dans l'app.
 3. Trie avec **G**, **P** et **E**.
 4. Sur une offre gardée, ouvre la fiche, onglet **Documents**, et clique **Copier la demande pour mon IA**. Colle-la dans ton assistant : il a l'offre, ta consigne et ton CV.
 5. Range le CV et la lettre obtenus où tu veux (Google Drive, OneDrive…), puis colle leurs liens dans la fiche. L'offre passe en « Prête à envoyer ».
@@ -130,7 +142,7 @@ Tu peux changer le texte de la demande copiée : il est tout en haut du fichier 
 
 ## Parcours C : sans IA
 
-Comme le parcours B, sans l'étape B1. Les boutons de l'app suffisent pour trier, suivre tes candidatures, noter tes entretiens et voir le tableau de bord.
+Comme le parcours B, sans l'étape B1. L'app se connecte à ton dépôt de la même façon. Les boutons de l'app suffisent pour trier, suivre tes candidatures, noter tes entretiens et voir le tableau de bord.
 
 ---
 

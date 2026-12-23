@@ -157,7 +157,7 @@ dialog::backdrop{background:rgba(10,16,28,.55)}
   </nav>
   <label class="srch"><span class="hide">Rechercher</span><input id="q" type="search" placeholder="Entreprise, poste, ville…" aria-label="Rechercher"></label>
   <button id="install" class="ghost hide">Installer</button>
-  <span id="localBar" class="hide" style="display:flex;gap:6px"><button id="impBtn" class="ghost" type="button">Importer</button><button id="bakBtn" class="ghost" type="button">Sauvegarder</button><input id="impFile" type="file" accept=".json,application/json" class="hide"></span>
+  <span id="localBar" class="hide" style="display:flex;gap:6px"><button id="ghBtn" class="ghost" type="button">Connecter GitHub</button><button id="impBtn" class="ghost" type="button">Importer</button><button id="bakBtn" class="ghost" type="button">Sauvegarder</button><input id="impFile" type="file" accept=".json,application/json" class="hide"></span>
   <button id="addBtn" class="pri">Ajouter une offre</button>
  </div>
 </header>
@@ -171,6 +171,7 @@ dialog::backdrop{background:rgba(10,16,28,.55)}
 <div id="scrim" class="scrim hide"></div>
 <aside id="drawer" class="drawer hide" aria-label="Fiche de l'offre"><form id="form" autocomplete="off"></form></aside>
 <dialog id="dlg"><form id="addForm" method="dialog"></form></dialog>
+<dialog id="ghDlg"><form id="ghForm" method="dialog"></form></dialog>
 
 <script>
 {
@@ -557,8 +558,63 @@ function localDb(){
    emit("offres");return n}
  };
 }
+/* Connexion au dépôt GitHub (lecture seule) : à l'ouverture, l'app va chercher elle-même data/a_importer.json.
+   Elle relit chaque version publiée depuis le dernier passage : un matin sans ouvrir l'app ne fait rien perdre.
+   Le jeton reste dans ce navigateur, il n'est pas dans la sauvegarde. */
+const GH_CLE="candidatures-github-v1",GH_FICHIER="data/a_importer.json",GH_MAX=15;
+const ghLire=()=>{try{return JSON.parse(localStorage.getItem(GH_CLE)||"null")}catch(e){return null}};
+const ghEcrire=c=>{try{c?localStorage.setItem(GH_CLE,JSON.stringify(c)):localStorage.removeItem(GH_CLE)}catch(e){}$("#ghBtn").textContent=c?"Actualiser":"Connecter GitHub"};
+async function ghAppel(c,chemin,brut){
+ let r;
+ try{r=await fetch("https://api.github.com/repos/"+c.depot+chemin,{cache:"no-store",headers:{Authorization:"Bearer "+c.jeton,Accept:brut?"application/vnd.github.raw+json":"application/vnd.github+json"}})}
+ catch(e){throw new Error("GitHub n'est pas joignable. Vérifie ta connexion internet.")}
+ if(r.status===401)throw new Error("GitHub refuse le jeton : il est faux ou expiré. Crées-en un nouveau.");
+ if(r.status===403||r.status===429)throw new Error("GitHub refuse l'accès pour l'instant. Vérifie que le jeton a le droit Contents en lecture, ou réessaie plus tard.");
+ if(r.status===404)throw new Error("Dépôt introuvable avec ce jeton. Vérifie le nom, et que le jeton donne bien accès à ce dépôt.");
+ if(!r.ok)throw new Error("GitHub a répondu par une erreur ("+r.status+"). Réessaie plus tard.");
+ return r.json();
+}
+async function ghSync(c){
+ const versions=await ghAppel(c,"/commits?path="+GH_FICHIER+"&per_page="+GH_MAX+(c.vu?"&since="+encodeURIComponent(c.vu):""));
+ const neuves=versions.filter(v=>v.sha!==c.sha);
+ if(!neuves.length&&!c.sha)throw new Error("Connexion réussie, mais le robot n'a pas encore tourné. Dans le dépôt : Actions, Collecte quotidienne, Run workflow.");
+ let n=0;
+ for(const v of neuves)n+=db.importer(await ghAppel(c,"/contents/"+GH_FICHIER+"?ref="+v.sha,true)); // la plus récente d'abord
+ if(neuves.length){c.sha=neuves[0].sha;c.vu=neuves[0].commit.committer.date}
+ ghEcrire(c);return n;
+}
+let ghOccupe=false;
+async function ghActualiser(auto){
+ const c=ghLire();if(!c||ghOccupe)return;
+ ghOccupe=true;$("#ghBtn").disabled=true;
+ try{const n=await ghSync(c);if(n||!auto){msg(n?n+" nouvelle"+(n>1?"s":"")+" offre"+(n>1?"s":"")+" depuis ton dépôt.":"Aucune nouvelle offre dans ton dépôt.");setTimeout(()=>msg(""),6000)}}
+ catch(e){msg(e.message+" (Pour changer de jeton : Maj + clic sur « Actualiser ».)")}
+ ghOccupe=false;$("#ghBtn").disabled=false;
+}
+function ghOuvrir(){
+ const c=ghLire();
+ $("#ghForm").innerHTML=`<div style="background:var(--navybg);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h2 class="serif" style="font-size:24px">Connecter mon dépôt GitHub</h2><p style="margin:4px 0 0;opacity:.9">Les offres arriveront seules à chaque ouverture de l'app.</p></div><button value="x" class="ghost" style="color:#fff" aria-label="Fermer">×</button></div>
+ <div style="padding:18px 22px;display:grid;gap:12px"><label class="f">Ton dépôt<input name="depot" placeholder="mon-compte/ma-recherche" value="${esc(c?.depot||"")}" autocomplete="off"></label><label class="f">Ton jeton<input name="jeton" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+ <p class="note"><a href="https://github.com/settings/personal-access-tokens/new?name=Candidatures&amp;expires_in=366&amp;contents=read" target="_blank" rel="noopener">Crée ton jeton sur GitHub</a> : choisis <b>Only select repositories</b> et ton dépôt, vérifie que <b>Contents</b> est en <b>Read-only</b>, puis <b>Generate token</b>. Il reste dans ce navigateur et permet seulement de lire ce dépôt.</p>
+ <p id="ghErr" class="note" style="color:var(--warn)"></p><div style="display:flex;gap:8px;justify-content:flex-end">${c?`<button type="button" id="ghOublier">Déconnecter</button>`:""}<button value="x">Annuler</button><button type="button" id="ghOk" class="pri">Connecter</button></div></div>`;
+ $("#ghDlg").showModal();
+}
+async function ghConnecter(){
+ const f=$("#ghForm"),err=$("#ghErr"),b=$("#ghOk"),ancien=ghLire();
+ const depot=f.elements.depot.value.trim().replace(/^https?:\/\/github\.com\//i,"").replace(/(\.git)?\/*$/,"");
+ const jeton=f.elements.jeton.value.trim()||(ancien?.depot===depot?ancien.jeton:"");
+ if(!/^[\w.-]+\/[\w.-]+$/.test(depot)){err.textContent="Écris le dépôt sous la forme mon-compte/mon-depot.";return}
+ if(!jeton){err.textContent="Colle ton jeton GitHub.";return}
+ err.textContent="";b.disabled=true;b.textContent="Connexion…";
+ try{const n=await ghSync({depot,jeton});$("#ghDlg").close();msg("Dépôt connecté. "+n+" offre"+(n>1?"s":"")+" ajoutée"+(n>1?"s":"")+".");setTimeout(()=>msg(""),6000)}
+ catch(e){err.textContent=e.message;b.disabled=false;b.textContent="Connecter"}
+}
 function modeLocal(){
  $("#localBar").classList.remove("hide");
+ $("#ghBtn").onclick=e=>ghLire()&&!e.shiftKey?ghActualiser(false):ghOuvrir();
+ $("#ghForm").addEventListener("click",e=>{if(e.target.id==="ghOk")ghConnecter();if(e.target.id==="ghOublier"){ghEcrire(null);$("#ghDlg").close()}});
+ $("#ghForm").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();ghConnecter()}});
+ if(ghLire()){ghEcrire(ghLire());setTimeout(()=>ghActualiser(true),300)}
  $("#impBtn").onclick=()=>$("#impFile").click();
  $("#impFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=db.importer(JSON.parse(await f.text()));msg(n+" offre"+(n>1?"s":"")+" ajoutée"+(n>1?"s":"")+". Les offres déjà suivies n'ont pas été touchées.");setTimeout(()=>msg(""),6000)}catch(x){msg("Fichier illisible : choisis data/a_importer.json ou une sauvegarde de l'app.")}e.target.value=""};
  $("#bakBtn").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([db.sauvegarde()],{type:"application/json"}));a.download="candidatures-sauvegarde-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};

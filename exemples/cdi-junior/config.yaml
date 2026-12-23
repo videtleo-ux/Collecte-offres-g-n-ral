@@ -47,10 +47,7 @@ sources:
   vie_business_france: false
 
 # WTTJ : types de contrat retenus
-wttj_contracts: ["internship", "vie", "graduate_program", "full_time"]
-
-# JobTeaser : types de contrat retenus
-jobteaser_contracts: ["internship", "vie", "graduate_program"]
+wttj_contracts: ["full_time"]
 
 # Mots qui excluent une offre (dans le titre), avant le scoring
 exclude_title_words:
