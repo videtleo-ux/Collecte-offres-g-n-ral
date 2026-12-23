@@ -5,8 +5,10 @@
 # Les mots sont cherchés sans tenir compte des accents ni des majuscules.
 # Un mot court (3 lettres ou moins) doit être un mot entier : "ia" ne matche pas "media".
 #
-# L'exemple ci-dessous vise des stages en stratégie / transformation à Paris.
-# Remplace les listes de mots par ce qui décrit TON métier cible.
+# CET EXEMPLE vise un STAGE en stratégie / transformation à Paris.
+# Tu cherches un premier CDI ou un poste confirmé ? Pars plutôt de exemples/cdi-junior/
+# ou de exemples/confirme/ : le contrat et le niveau y sont déjà réglés.
+# Remplace ensuite les listes de mots par ce qui décrit TON métier cible.
 # Total des points : domaine 30 + missions 20 + contrat 15 + structure 15 + profil 15 + conditions 5 = 100.
 
 # --- 1. Domaine (30 pts) ----------------------------------------------------
@@ -40,12 +42,26 @@ missions:
   max: 20
 
 # --- 3. Type de contrat (15 pts) --------------------------------------------
+# "cdi" = CDI hors débutant ; "autre" = l'annonce ne dit pas le contrat (fréquent sur LinkedIn).
 contrat:
   stage: 15
+  alternance: 2
   vie: 12
   graduate: 12
   cdi_junior: 7
+  cdi: 2
+  cdd: 2
+  freelance: 0
   autre: 2
+
+# Contrats que tu ne cherches pas du tout : pénalité en plus. Types possibles :
+# Stage, Alternance, VIE, Graduate, CDI junior, CDI, CDD, Freelance, Autre (contrat non précisé).
+types_ecartes:
+  penalite: 15
+  types: ["Alternance", "CDI", "CDD", "Freelance", "Autre"]
+
+# Titres classés « CDI junior » quand rien n'indique un poste confirmé.
+titres_junior: ["junior", "jeune diplome", "debutant", "analyst", "associate", "consultant"]
 
 # --- 4. Employeur (15 pts) --------------------------------------------------
 # "top" = employeurs que tu vises en priorité, "grands_groupes" = ceux qui te plaisent aussi.
@@ -104,7 +120,9 @@ autres_villes:
   mots: ["lyon", "marseille", "toulouse", "bordeaux", "lille", "nantes", "rennes", "strasbourg", "nice",
          "montpellier", "grenoble", "london", "londres", "bruxelles", "geneve", "luxembourg"]
 
-# Nombre d'années d'expérience demandées au-delà duquel l'offre est jugée trop senior (-25).
+# Années d'expérience demandées par l'annonce : au-delà du maximum, l'offre est trop senior (-25) ;
+# en dessous du minimum, elle est trop junior (voir trop_junior). 0 = pas de minimum.
+experience_min_ans: 0
 experience_max_ans: 2
 
 # Apprentissage par tes tris dans l'app (data/retours.json) : bonus ou malus jusqu'à ± amplitude.
@@ -118,6 +136,11 @@ fort: ["strategie", "strategy", "strategique", "conseil", "consult", "transforma
 hors_cible: ["alternance", "apprenti", "commercial", "vente", "sales", "account executive", "community manager",
              "comptable", "technicien", "ingenieur", "assistant administratif", "freelance"]
 
-# Mots de séniorité dans le titre : -25
+# Mots du titre qui annoncent un poste trop junior pour toi. Laisse "mots: []" si tu débutes.
+trop_junior:
+  penalite: 25
+  mots: []
+
+# Mots du titre qui annoncent un poste trop senior pour toi : -25
 senior: ["senior", "confirme", "experimente", "lead", "directeur", "directrice", "director", "head of", "manager",
          "responsable", "expert", "vice president", "vp", "principal", "managing"]

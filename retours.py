@@ -2,7 +2,7 @@
 
 1. Export : python retours.py export <fichier>
    <fichier> = la collection « offres » de l'app (db_query avec as_file, une ligne JSON par
-   document, ou une liste JSON). Écrit data/retours.json (titre, entreprise, type, tri).
+   document, une liste JSON, ou le fichier du bouton « Sauvegarder » de l'app). Écrit data/retours.json (titre, entreprise, type, tri).
 2. Score : retours_ajustement(offre) compare le titre d'une nouvelle offre à ceux déjà
    triés (TF-IDF sur les mots du titre, sans service externe) et renvoie un bonus ou un
    malus : positif si elle ressemble à ce que l'on garde, négatif si elle ressemble à ce que l'on écarte.
@@ -24,7 +24,7 @@ FICHIER = ROOT / "data" / "retours.json"
 # poids de chaque décision : garder = +1, plus tard = +0,5, écarter = -1
 POIDS_TRI = {"gardée": 1.0, "plus tard": 0.5, "écartée": -1.0}
 VIDES = set("""de du des la le les l d et en a au aux pour un une h f x m hf fh stage stagiaire intern
-internship 2026 2027 mois 6 fin etudes etude the of and in to for with paris france""".split())
+internship alternance cdi cdd 2026 2027 2028 mois 6 fin etudes etude the of and in to for with paris france""".split())
 
 
 def mots(titre: str) -> list[str]:
@@ -88,20 +88,27 @@ def charger() -> Retours:
     return Retours(items)
 
 
-def export(chemin: str) -> None:
+def lire_offres(chemin: str) -> list[dict]:
+    """Offres de l'app, depuis un export (liste ou une ligne par document) ou une sauvegarde de l'app."""
     brut = Path(chemin).read_text(encoding="utf-8").strip()
-    if brut.startswith("["):
-        docs = json.loads(brut)
-    else:  # une ligne par document, éventuellement précédée d'un avertissement
-        docs = [json.loads(l[l.index("{"):]) for l in brut.splitlines() if "{" in l]
+    try:
+        obj = json.loads(brut)
+    except json.JSONDecodeError:  # une ligne par document, éventuellement précédée d'un avertissement
+        obj = [json.loads(l[l.index("{"):]) for l in brut.splitlines() if "{" in l]
+    if isinstance(obj, dict):
+        obj = list(obj["offres"].values()) if isinstance(obj.get("offres"), dict) else obj.get("offres") or [obj]
+    return [d.get("data", d) for d in obj]
+
+
+def export(chemin: str) -> None:
     out = []
-    for d in docs:
-        x = d.get("data", d)
-        if x.get("tri") in POIDS_TRI:
+    for x in lire_offres(chemin):
+        if x.get("tri") in POIDS_TRI and not x.get("triAuto"):  # triAuto : nettoyage automatique, pas un choix de la personne
             out.append({"titre": x.get("poste") or x.get("titre"), "entreprise": x.get("entreprise"),
                         "type": x.get("type"), "tri": x["tri"], "source": x.get("source"),
                         "reperee": x.get("reperee")})
     out.sort(key=lambda r: (r.get("reperee") or "", r["entreprise"] or "", r["titre"] or ""))
+    FICHIER.parent.mkdir(exist_ok=True)
     FICHIER.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(out)} décisions enregistrées dans {FICHIER.relative_to(ROOT)} : {dict(Counter(r['tri'] for r in out))}")
 

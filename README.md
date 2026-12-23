@@ -1,10 +1,10 @@
 # Kit recherche d'emploi
 
-Un système pour chercher un stage ou un premier emploi sans y passer ses soirées. Aucune ligne de code à écrire : tout se règle en modifiant deux fichiers texte dans ton navigateur.
+Un système pour chercher un stage, une alternance, un premier CDI ou un poste confirmé sans y passer ses soirées. Aucune ligne de code à écrire : tout se règle en modifiant deux fichiers texte dans ton navigateur.
 
 **Ce que ça fait :**
 
-1. **Chaque matin**, un robot (GitHub Actions) va chercher les nouvelles offres sur LinkedIn, Indeed et HelloWork, en option aussi sur JobTeaser et Welcome to the Jungle. Il donne à chacune une note sur 100 d'après **ce que toi tu cherches**.
+1. **Chaque matin**, un robot (GitHub Actions) va chercher les nouvelles offres sur LinkedIn et Indeed, en option aussi sur HelloWork, Welcome to the Jungle et JobTeaser. Il donne à chacune une note sur 100 d'après **ce que toi tu cherches**.
 2. **Dans l'app Candidatures**, tu tries les offres en trois touches : garder, plus tard, écarter. L'app suit ensuite chaque candidature (postulé, relance à J+10, entretiens, tests, interlocuteurs, échanges) et affiche un tableau de bord.
 3. **Ton IA prépare le CV et la lettre** pour les offres que tu gardes. Tu peux utiliser Claude, ChatGPT, Gemini, Mistral, ou ton propre assistant CV / lettre si tu en as déjà un.
 
@@ -39,12 +39,23 @@ Un « dépôt », c'est un dossier en ligne où le robot range les offres.
 
 ### 2. Dire au robot ce que tu cherches
 
-Deux fichiers à modifier. Sur GitHub, clique sur le fichier, puis sur le crayon ✏️ en haut à droite. Quand tu as fini, clique **Commit changes**.
+**Pars de l'exemple le plus proche de ta recherche.** Le contrat et le niveau y sont déjà réglés, il te reste à mettre ton métier et ta ville.
+
+| Tu cherches | Pars de | Ce qui est réglé |
+|---|---|---|
+| **Un stage** | `config.yaml` et `profil.yaml`, tels quels | Les stages en tête, les postes à plus de 2 ans d'expérience pénalisés |
+| **Un premier CDI** | les deux fichiers de `exemples/cdi-junior/` | CDI junior et graduate programmes en tête, stages et alternances exclus, 2 ans d'expérience au plus |
+| **Un poste confirmé** | les deux fichiers de `exemples/confirme/` | CDI de 3 à 12 ans d'expérience en tête, « manager » et « responsable » acceptés, postes juniors et stages pénalisés |
+| **Une alternance** | `config.yaml` et `profil.yaml` | À changer : voir « Alternance » dans les options, plus bas |
+
+Pour utiliser un exemple, ouvre son `config.yaml`, copie tout, et colle-le à la place du contenu du `config.yaml` de la page d'accueil du dépôt. Fais pareil avec `profil.yaml`.
+
+Il y a donc deux fichiers à modifier. Sur GitHub, clique sur le fichier, puis sur le crayon ✏️ en haut à droite. Quand tu as fini, clique **Commit changes**.
 
 - **`config.yaml`** contient **tes recherches**. Remplace les lignes sous `queries:` par tes mots-clés (un par ligne, entre guillemets, courts), et la ville sous `locations:`.
 - **`profil.yaml`** contient **ta grille de notation**. Chaque partie est expliquée dans le fichier. Remplace les mots d'exemple (métiers, employeurs, villes, ce que tu ne veux pas) par les tiens.
 
-> 💡 **Le plus simple** : copie le contenu de `profil.yaml` dans ton IA avec ce message : « Voici ma grille de notation d'offres d'emploi. Je cherche [ta cible en une phrase]. Réécris-la pour moi en gardant exactement le même format. » Puis colle le résultat à la place.
+> 💡 **Le plus simple** : copie le contenu de `profil.yaml` dans ton IA avec ce message : « Voici ma grille de notation d'offres d'emploi. Je cherche [contrat, métier, niveau d'expérience, ville]. Réécris-la pour moi en gardant exactement le même format. » Puis colle le résultat à la place. Fais la même chose avec `config.yaml`. Tous les métiers conviennent : l'exemple parle de stratégie, mais rien dans le robot n'y est lié.
 
 ### 3. Lancer un premier essai
 
@@ -125,17 +136,22 @@ Comme le parcours B, sans l'étape B1. Les boutons de l'app suffisent pour trier
 
 ## Options
 
-- **JobTeaser et Welcome to the Jungle.** Ces deux sites bloquent le robot. Pour les ajouter quand même :
+- **HelloWork, Welcome to the Jungle et JobTeaser.** Ces trois sites bloquent le robot. JobTeaser vise surtout les étudiants et les jeunes diplômés. Pour les ajouter quand même :
   1. Crée un compte gratuit sur apify.com et copie ton jeton (Settings → API & Integrations).
   2. Dans ton dépôt, va dans Settings → Secrets and variables → Actions → **New repository secret**. Nom : `APIFY_TOKEN`. Valeur : ton jeton.
-  3. Dans `config.yaml`, passe `apify_jobteaser` et `apify_wttj` à `true`.
+  3. Dans `config.yaml`, passe `apify_hellowork`, `apify_wttj` et `apify_jobteaser` à `true` (ou seulement ceux qui t'intéressent), et remplace les mots-clés et la ville dans leurs sections, plus bas dans le fichier.
 
   Le robot s'arrête de lui-même avant de dépasser le crédit gratuit du mois.
+- **Alternance.** Dans `config.yaml`, remplace « stage » par « alternance » dans les recherches, retire `alternance` et `apprenti` de `exclude_title_words`, et ajoute `stage` et `stagiaire`. Dans `profil.yaml`, mets `alternance: 15` et `stage: 2` sous `contrat`, remplace `Alternance` par `Stage` dans `types_ecartes`, et retire `alternance` et `apprenti` de `hors_cible`. Si tu actives les sources Apify, change aussi leurs types de contrat (`contracts`, et `types_exclus` pour JobTeaser).
+- **Deux recherches à la fois** (par exemple un stage ou un CDI). Mets les deux dans `queries`, donne des points aux deux contrats dans `contrat`, et retire-les de `types_ecartes`.
 - **L'heure de la collecte** se règle dans `.github/workflows/collecte.yml`, à la ligne `cron`. L'heure y est en UTC, soit une heure de moins que Paris en hiver.
-- **La note apprend de tes tris (parcours A).** Toutes les deux semaines, demande à Claude : « exporte mes tris de l'app, lance `python retours.py export` sur l'export et enregistre `data/retours.json` dans le dépôt ». Les offres qui ressemblent à celles que tu gardes montent, celles qui ressemblent à celles que tu écartes descendent.
+- **La note apprend de tes tris (parcours A).** La tâche du matin s'en sert toute seule. Pour que la collecte en tienne compte aussi, demande à Claude de temps en temps : « exporte mes offres de l'app, lance `python retours.py export` sur l'export et enregistre `data/retours.json` dans le dépôt ». Les offres qui ressemblent à celles que tu gardes montent, celles qui ressemblent à celles que tu écartes descendent.
 
 ## Bon à savoir
 
+- Le kit est pensé pour la France : sites, mots-clés et types de contrat sont français.
+- Le robot reconnaît le contrat et les années d'expérience d'après le texte de l'annonce. Quand rien n'est écrit, le type affiché est « Autre » : vérifie-le en triant.
+- L'IA n'écrit rien sans avoir lu l'annonce en entier. Si le site l'en empêche, copie le texte de l'annonce dans la consigne de la fiche.
 - Beaucoup d'offres LinkedIn arrivent sans description, parce que LinkedIn limite le robot. Leur note se fait alors sur l'intitulé.
 - Le robot lit des pages publiques, sans compte, avec un volume modeste. Respecte les conditions d'utilisation des sites et n'augmente pas trop les volumes.
 - Relis toujours ton CV et ta lettre avant de les envoyer : c'est ta signature.
@@ -144,11 +160,12 @@ Comme le parcours B, sans l'étape B1. Les boutons de l'app suffisent pour trier
 
 | Fichier | Rôle | À modifier ? |
 |---|---|---|
+| `exemples/` | Réglages prêts pour un premier CDI ou un poste confirmé | À copier |
 | `config.yaml` | Tes recherches | **Oui** |
 | `profil.yaml` | Ta grille de notation | **Oui** |
 | `ia/mon-profil.md` | Ta fiche pour l'IA : disponibilité, expériences, style | **Oui** |
 | `app/index.html` | L'app Candidatures | Non |
 | `ia/autre-ia/consignes-cv-ldm.md` | Les consignes à coller dans ton GPT, Gem ou agent | Non |
 | `ia/claude/` | Le skill et les tâches planifiées pour Claude | Crochets à remplir |
-| `collect.py`, `scoring.py`, `retours.py`, `prepare_import.py` | Le robot | Non |
+| `collect.py`, `scoring.py`, `retours.py`, `doublons.py`, `prepare_import.py` | Le robot | Non |
 | `data/` | Ce que le robot trouve, chaque jour | Non |

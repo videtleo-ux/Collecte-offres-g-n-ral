@@ -7,12 +7,16 @@
 
 - Nom affiché sur les documents : [Prénom NOM]
 - Contacts pour l'en-tête des lettres : [mail | téléphone | ville]
-- Formation en cours : [ex. Master 2 Stratégie, Université X]
+- Situation : [ex. étudiant en Master 2 Stratégie, Université X ; ou en poste depuis 6 ans, chef de projet chez Y]
+- Longueur du CV : [une page ; deux pages possibles à partir d'une dizaine d'années d'expérience]
 
 ## Ce que je cherche
 
-- Postes visés : [ex. stage de fin d'études en conseil en stratégie ou en direction de la stratégie]
-- Disponibilité : [ex. stage de 6 mois à partir d'avril 2027, pas avant]
+- Contrat visé : [stage, alternance, premier CDI, CDI confirmé, CDD… Plusieurs possibles, ex. « stage ou CDI, aux mêmes dates »]
+- Niveau : [ex. débutant ; ou 6 ans d'expérience, dont 2 ans d'encadrement]
+- Postes visés : [ex. conseil en stratégie ou direction de la stratégie]
+- Disponibilité : [ex. à partir d'avril 2027, 6 mois si c'est un stage ; ou préavis de 3 mois]
+- Prétentions salariales : [facultatif, utilisées seulement si l'annonce les demande]
 - Langues : [ex. français natif, anglais C1]
 - Lieux : [ex. Paris et proche banlieue]
 
@@ -27,6 +31,13 @@
 
 - [Mission pour X : sujet. Ce que j'ai fait en 2 ou 3 points. Pour : secteur ou type d'offre]
 - [Projet personnel Y : …]
+
+## À ne pas utiliser
+
+> Missions, projets ou clients que tu ne veux voir ni dans le CV ni dans la lettre.
+
+- [ex. Le stage de 2 mois chez Z]
+- [ex. Le nom de tel client, confidentiel : écrire « un grand groupe de l'énergie »]
 
 ## Comment je raconte mon parcours
 

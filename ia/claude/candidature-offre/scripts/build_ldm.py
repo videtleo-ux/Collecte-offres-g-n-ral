@@ -8,7 +8,7 @@ lettre.json :
   "contacts": "mail | téléphone | ville",
   "destinataire": "Entreprise, équipe",
   "lieu_date": "Paris, le 16 décembre 2026",
-  "objet": "Objet : Candidature – Stage ... – 6 mois à partir d'avril 2027",
+  "objet": "Objet : Candidature – <intitulé exact> – <contrat>, à partir de <date>",
   "salutation": "Madame, Monsieur,",
   "paragraphes": ["...", "...", "..."]
 }

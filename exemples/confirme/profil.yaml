@@ -1,0 +1,146 @@
+# ============================================================================
+#  TON PROFIL DE SCORING  (à adapter : c'est le fichier le plus important)
+# ============================================================================
+# Chaque offre collectée reçoit une note sur 100 calculée à partir de ce fichier.
+# Les mots sont cherchés sans tenir compte des accents ni des majuscules.
+# Un mot court (3 lettres ou moins) doit être un mot entier : "ia" ne matche pas "media".
+#
+# CET EXEMPLE vise un poste CONFIRMÉ (4 à 12 ans d'expérience) en stratégie / transformation à Paris.
+# Pour l'utiliser, copie tout son contenu à la place de celui de profil.yaml, à la racine du dépôt.
+# Règle surtout experience_min_ans, experience_max_ans, trop_junior et senior sur ton niveau.
+# Remplace ensuite les listes de mots par ce qui décrit TON métier cible.
+# Total des points : domaine 30 + missions 20 + contrat 15 + structure 15 + profil 15 + conditions 5 = 100.
+
+# --- 1. Domaine (30 pts) ----------------------------------------------------
+# Des familles de postes, de la plus proche de ta cible à la plus éloignée.
+# "libelle" est ce qui s'affichera dans l'app. Ajoute ou retire des familles librement.
+domaine:
+  conseil_strategie:
+    libelle: "Conseil stratégie"
+    points: 30
+    mots: ["strategy consulting", "conseil en strategie", "consultant strategie", "corporate strategy",
+           "strategy consultant", "business design"]
+  corporate_strategie:
+    libelle: "Corporate stratégie"
+    points: 27
+    mots: ["strategie", "strategy", "strategic", "strategique", "corporate development", "chief of staff"]
+  conseil_transformation:
+    libelle: "Conseil transformation"
+    points: 24
+    mots: ["transformation", "change management", "conduite du changement", "pmo", "consulting", "conseil"]
+  corporate_transformation:
+    libelle: "Corporate transformation"
+    points: 21
+    mots: ["directeur de projet", "chef de projet", "programme", "pilotage", "projets strategiques",
+           "amelioration continue", "performance operationnelle"]
+  autre: 6        # points si aucune famille ne correspond
+
+# --- 2. Missions (20 pts) : 4 pts par mot trouvé dans l'annonce --------------
+missions:
+  mots: ["recommandation", "diagnostic", "benchmark", "analyse", "cadrage", "feuille de route", "roadmap",
+         "comite de direction", "business plan", "etude de marche", "plan strategique", "pilotage"]
+  max: 20
+
+# --- 3. Type de contrat (15 pts) --------------------------------------------
+# "cdi" = CDI hors débutant ; "autre" = l'annonce ne dit pas le contrat (fréquent sur LinkedIn).
+contrat:
+  stage: 0
+  alternance: 0
+  vie: 0
+  graduate: 0
+  cdi_junior: 4
+  cdi: 15
+  cdd: 6
+  freelance: 6
+  autre: 12
+
+# Contrats que tu ne cherches pas du tout : pénalité en plus. Types possibles :
+# Stage, Alternance, VIE, Graduate, CDI junior, CDI, CDD, Freelance, Autre (contrat non précisé).
+types_ecartes:
+  penalite: 30
+  types: ["Stage", "Alternance", "VIE", "Graduate"]
+
+# Titres classés « CDI junior » quand rien n'indique un poste confirmé.
+titres_junior: ["junior", "jeune diplome", "debutant"]
+
+# --- 4. Employeur (15 pts) --------------------------------------------------
+# "top" = employeurs que tu vises en priorité, "grands_groupes" = ceux qui te plaisent aussi.
+structure:
+  top: ["bcg", "mckinsey", "bain", "roland berger", "oliver wyman", "kearney", "deloitte", "kpmg", "pwc", "ey ",
+        "accenture", "capgemini invent", "wavestone"]
+  grands_groupes: ["lvmh", "l'oreal", "danone", "totalenergies", "engie", "edf", "orange", "axa", "bnp",
+                   "societe generale", "airbus", "safran", "thales", "carrefour", "sncf"]
+  points_top: 15
+  points_groupe: 13
+  points_autre: 8
+
+# --- 5. Adéquation avec ton profil (15 pts) ----------------------------------
+# mots_plus : ce qui montre que l'offre te correspond (niveau d'études, ton école, tes compétences)
+# lieux : les villes où tu acceptes de travailler
+profil:
+  mots_plus: ["encadrement", "management d'equipe", "budget", "comite de direction", "strategie", "transformation", "data"]
+  lieux: ["paris", "la defense", "ile-de-france", "greater paris", "courbevoie", "issy", "boulogne",
+          "levallois", "neuilly", "puteaux", "nanterre", "saint-denis"]
+  max: 15
+
+# --- 6. Conditions (5 pts) : annonce détaillée ou salaire indiqué -----------
+conditions:
+  max: 5
+
+# ============================================================================
+#  PÉNALITÉS : ce que tu ne veux pas
+# ============================================================================
+
+# Types de contrat où tu es moins exigeant(e) : ils échappent aux pénalités
+# "familles écartées" et "autres villes". Laisse [] si aucun.
+types_souples: []
+
+# Titres qui échappent aux familles écartées (ex. un "Data strategy" reste intéressant).
+titres_proteges: ["strateg", "strategy", "strategic", "strategique"]
+
+# Familles de postes que tu écartes, cherchées dans le titre. Renomme les groupes comme tu veux.
+familles_ecartees:
+  penalite: 20
+  it_digital: ["developpeur", "sap", "erp", "product owner", "cyber", "cloud", "crm"]
+  finance: ["comptab", "audit", "tresorerie", "fiscal", "tax", "actuar"]
+  operationnel: ["supply chain", "logistique", "achats", "qualite"]
+  autres: ["rh", "sirh", "juridique", "marketing", "communication"]
+
+# Début annoncé trop tôt pour toi (ex. tu n'es dispo qu'en avril : mets janvier à mars).
+# Laisse "mois: []" si tu es disponible tout de suite.
+debut_trop_tot:
+  penalite: 20
+  motif: "début trop tôt"
+  mois: []
+
+# Villes hors de ta zone : pénalité si elles apparaissent dans le titre ou le lieu.
+autres_villes:
+  penalite: 12
+  motif: "hors Île-de-France"
+  mots: ["lyon", "marseille", "toulouse", "bordeaux", "lille", "nantes", "rennes", "strasbourg", "nice",
+         "montpellier", "grenoble", "london", "londres", "bruxelles", "geneve", "luxembourg"]
+
+# Années d'expérience demandées par l'annonce : au-delà du maximum, l'offre est trop senior (-25) ;
+# en dessous du minimum, elle est trop junior (voir trop_junior). 0 = pas de minimum.
+experience_min_ans: 3
+experience_max_ans: 12
+
+# Apprentissage par tes tris dans l'app (data/retours.json) : bonus ou malus jusqu'à ± amplitude.
+# Sans fichier retours.json, rien ne change.
+retours:
+  amplitude: 10
+
+# Mots qui signalent un poste hors cible : score plafonné à 20,
+# sauf si le titre contient aussi un mot de "fort" (alors -15 seulement).
+fort: ["strategie", "strategy", "strategique", "conseil", "consult", "transformation"]
+hors_cible: ["alternance", "apprenti", "commercial", "vente", "sales", "account executive", "community manager",
+             "comptable", "technicien", "ingenieur", "assistant administratif"]
+
+# Mots du titre qui annoncent un poste trop junior pour toi. Laisse "mots: []" si tu débutes.
+trop_junior:
+  penalite: 25
+  mots: ["junior", "jeune diplome", "debutant", "assistant", "stagiaire"]
+
+# Mots du titre qui annoncent un poste trop senior pour toi : -25
+# "manager", "responsable", "senior" ou "lead" n'y sont pas : à ce niveau, c'est ce que tu cherches.
+senior: ["directeur general", "directrice generale", "ceo", "president", "vice president", "vp", "partner", "associe"]
