@@ -12,6 +12,35 @@ C'est gratuit côté robot. Pour l'IA, c'est ton abonnement habituel.
 
 ---
 
+## Installer l'app sur ton PC et la connecter à ton dépôt
+
+> **Quelqu'un t'a déjà préparé ce dépôt ?** Tes recherches et ta notation sont réglées : cette partie suffit, environ 10 minutes. **Tu pars de zéro ?** Fais d'abord les [étapes communes](#étapes-communes-environ-20-minutes), puis reviens ici. **Tu utilises Claude avec des tâches planifiées ?** Va directement au [parcours A](#parcours-a--avec-claude-tout-automatique).
+
+### 1. Installer l'app
+
+1. Ouvre [le fichier de l'app](app/index.html), puis clique l'icône **Download raw file** (la flèche vers le bas, en haut à droite).
+2. Range le fichier téléchargé à un endroit où il restera, par exemple `Documents/Candidatures`.
+3. Mets un raccourci sur le bureau. Sous Windows : clic droit sur le fichier → **Envoyer vers** → **Bureau (créer un raccourci)** (sous Windows 11, passe d'abord par **Afficher d'autres options**).
+4. Double-clique sur le raccourci : l'app s'ouvre dans ton navigateur. Utilise toujours le même navigateur, car c'est lui qui garde tes données.
+
+### 2. La connecter à ton dépôt (une seule fois)
+
+1. Connecté à GitHub avec le compte qui possède le dépôt, ouvre [cette page déjà préremplie](https://github.com/settings/personal-access-tokens/new?name=Candidatures&expires_in=366&contents=read). Elle crée un jeton, c'est-à-dire une clé qui permet à l'app de lire ton dépôt pendant un an.
+2. Sous **Repository access**, choisis **Only select repositories**, puis ton dépôt.
+3. Vérifie que la seule permission ajoutée est **Contents**, en **Read-only**.
+4. Clique **Generate token** et copie le jeton : GitHub ne le montre qu'une fois.
+5. Dans l'app, clique **Connecter GitHub**, écris ton dépôt (`ton-compte/ton-depot`), colle le jeton et valide.
+
+Le jeton reste dans ton navigateur et ne permet que de lire ce dépôt. Ne l'envoie à personne. Pour le changer, garde la touche Maj enfoncée et clique sur **Actualiser**.
+
+Si l'app répond que le robot n'a pas encore tourné : dans ton dépôt, onglet **Actions** → **Collecte quotidienne** → **Run workflow**, attends la coche verte, puis recommence.
+
+### 3. Chaque matin
+
+Ouvre l'app : les nouvelles offres arrivent seules. Trie-les avec **G** (garder), **P** (plus tard) et **E** (écarter). Pour préparer tes CV et tes lettres avec une IA, suis le [parcours B](#parcours-b--avec-une-autre-ia-ou-ton-propre-assistant-cv--lettre).
+
+---
+
 ## Choisis ton parcours
 
 | | **A. Avec Claude** | **B. Avec une autre IA** (ou ton propre assistant) | **C. Sans IA** |
@@ -108,25 +137,11 @@ Ouvre `ia/claude/taches-planifiees.md`. Remplace ce qui est entre crochets, puis
 2. Dans ses **instructions**, colle tout le contenu de `ia/autre-ia/consignes-cv-ldm.md`.
 3. En **fichiers**, ajoute ton CV et la fiche `ia/mon-profil.md` une fois remplie. Si tu as une lettre dont tu es content, ajoute-la aussi : elle servira de modèle de ton.
 
-### B2. Installer l'app sur ton ordinateur
+### B2. L'app
 
-1. Dans ton dépôt GitHub, ouvre `app/index.html`, puis clique l'icône **Download raw file** (la flèche vers le bas, en haut à droite).
-2. Range le fichier téléchargé à un endroit où il restera, par exemple `Documents/Candidatures`.
-3. Mets un raccourci sur le bureau. Sous Windows : clic droit sur le fichier → **Envoyer vers** → **Bureau (créer un raccourci)** (sous Windows 11, passe d'abord par **Afficher d'autres options**).
-4. Double-clique sur le raccourci : l'app s'ouvre dans ton navigateur. Utilise toujours le même navigateur, car c'est lui qui garde tes données.
-5. Si tes métiers ne sont pas ceux de l'exemple, rien à faire : l'app reprend les familles de ton `profil.yaml` dès le premier import.
+Installe-la et connecte-la à ton dépôt : tout est expliqué [en haut de cette page](#installer-lapp-sur-ton-pc-et-la-connecter-à-ton-dépôt). Si tes métiers ne sont pas ceux de l'exemple, rien à faire : l'app reprend les familles de ton `profil.yaml` dès le premier import.
 
-### B3. Connecter l'app à ton dépôt (une seule fois)
-
-1. Connecté à GitHub avec le compte qui possède le dépôt, ouvre [cette page déjà préremplie](https://github.com/settings/personal-access-tokens/new?name=Candidatures&expires_in=366&contents=read). Elle crée un jeton, c'est-à-dire une clé qui permet à l'app de lire ton dépôt pendant un an.
-2. Sous **Repository access**, choisis **Only select repositories**, puis ton dépôt.
-3. Vérifie que la seule permission ajoutée est **Contents**, en **Read-only**.
-4. Clique **Generate token** et copie le jeton : GitHub ne le montre qu'une fois.
-5. Dans l'app, clique **Connecter GitHub**, écris ton dépôt (`ton-compte/ton-depot`), colle le jeton et valide.
-
-Le jeton reste dans ton navigateur et ne permet que de lire ce dépôt. Ne l'envoie à personne. Pour le changer, garde la touche Maj enfoncée et clique sur **Actualiser**.
-
-### B4. Chaque matin
+### B3. Chaque matin
 
 1. Ouvre l'app : les nouvelles offres arrivent seules, les anciennes ne sont pas touchées. Le bouton **Actualiser** relance la recherche.
 2. Pas de connexion à GitHub ? Télécharge `data/a_importer.json` dans ton dépôt, puis clique **Importer** dans l'app.
